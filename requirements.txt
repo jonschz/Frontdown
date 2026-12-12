@@ -1,2 +1,2 @@
-pydantic==2.13.4
-comtypes==1.4.16; sys_platform=='win32'
+pydantic==2.14.4
+comtypes==1.5.0; sys_platform=='win32'
