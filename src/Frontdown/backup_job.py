@@ -218,11 +218,7 @@ class BackupJob:
             compareBackup=self.compareRoot,
             backupDirectory=self.targetRoot,
         )
-        with self.targetRoot.joinpath(constants.METADATA_FILENAME).open(
-            "w", encoding="utf-8"
-        ) as outFile:
-            outFile.write(self.metadata.model_dump_json(indent=4))
-            # json.dump(self.metadata, outFile, indent=4, default = dump_default)
+        self._writeMetadataFile()
 
         logging.info("Building file set...")
         for source in self.dataSources:
@@ -342,9 +338,6 @@ class BackupJob:
         assert self.metadata is not None
         self.metadata.successful = backup_successful
 
-        with self.targetRoot.joinpath(constants.METADATA_FILENAME).open("w") as outFile:
-            outFile.write(self.metadata.model_dump_json(indent=4))
-
         if backup_successful:
             logging.info("Job finished successfully.")
         else:
@@ -402,6 +395,13 @@ class BackupJob:
         except Exception as e:
             logging.error("Could not load metadata file '%s': %s", path, e)
             return None
+
+    def _writeMetadataFile(self) -> None:
+        assert self.metadata is not None
+        with self.targetRoot.joinpath(constants.METADATA_FILENAME).open(
+            "w", encoding="utf-8"
+        ) as outFile:
+            outFile.write(self.metadata.model_dump_json(indent=4))
 
     @classmethod
     def findMostRecentSuccessfulBackup(
