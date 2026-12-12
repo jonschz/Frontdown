@@ -19,26 +19,24 @@ import datetime
 
 # re-export COMError
 from collections.abc import Iterable, Iterator
-from typing import Any, BinaryIO, ClassVar, Final, cast
+from typing import Any, BinaryIO, ClassVar, Final, cast, TYPE_CHECKING
 
 # pylint: disable-next=useless-import-alias # this is a cheap way of re-exporting COMError
 from _ctypes import COMError as COMError
 
-import comtypes  # type: ignore[import-untyped]
-import comtypes.client  # type: ignore[import-untyped]
+import comtypes
+import comtypes.client
+from pydantic import typing
 
-# autopep8: off
-# This works now in comtypes 1.3.0
-comtypes.client.GetModule("portabledeviceapi.dll")
-comtypes.client.GetModule("portabledevicetypes.dll")
+if TYPE_CHECKING:
+    # For IDE; this is currently not useful on CI since we'd have to run the code generator.
+    # We'd have to use different type checking conventions depending on the OS
+    import comtypes.gen.PortableDeviceApiLib as port  # type: ignore[import-not-found]
+    import comtypes.gen.PortableDeviceTypesLib as types  # type: ignore[import-not-found]
+else:
+    port = comtypes.client.GetModule("portabledeviceapi.dll")
+    types = comtypes.client.GetModule("portabledevicetypes.dll")
 
-# pylint: disable-next=import-error,wrong-import-position,no-name-in-module # GetModule() must be called first and isn't called by the linter
-import comtypes.gen.PortableDeviceApiLib as port  # type: ignore[import-untyped]
-
-# pylint: disable-next=import-error,wrong-import-position,no-name-in-module # GetModule() must be called first and isn't called by the linter
-import comtypes.gen.PortableDeviceTypesLib as types  # type: ignore[import-untyped]
-
-# autopep8: on
 
 # convert from unsigned to signed integer because getErrorValue() returns a signed integer
 ERROR_NOT_SUPPORTED = ctypes.c_int32(0x80070032).value
@@ -64,7 +62,7 @@ def newGuid(*args: int) -> comtypes.GUID:
     """
     assert len(args) == 11
     assert all(isinstance(x, int) for x in args)
-    guid = comtypes.GUID()
+    guid = comtypes.GUID.create_new()
     guid.Data1 = ctypes.c_uint32(args[0])
     guid.Data2 = ctypes.c_uint16(args[1])
     guid.Data3 = ctypes.c_uint16(args[2])
@@ -390,7 +388,7 @@ class BasePortableDeviceContent:
                 break
             stringBuf = ctypes.create_string_buffer(block)
             written = fileStream.RemoteWrite(
-                ctypes.cast(stringBuf, ctypes.POINTER(ctypes.c_ubyte)), len(block)
+                typing.cast(stringBuf, ctypes.Array[ctypes.c_ubyte]), len(block)
             )
             curWritten += written
             if curWritten >= streamLen:
